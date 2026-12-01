@@ -1,55 +1,78 @@
 # johnazz.dev
 
 Personal site for [johnazz.dev](https://johnazz.dev): selected work, a short
-introduction, and product pages for Nitrate and Canonic.
+introduction, and marketing pages for Nitrate and Canonic.
 
 Static HTML and one stylesheet. No build step, no framework, no third-party
-scripts or fonts.
+scripts or fonts. Editing a file in `public/` is the whole build.
 
 ## Layout
 
 ```
 public/                 ← the only directory that is deployed
   index.html            home — Fieldnotes layout
-  nitrate/index.html    Nitrate product page      → /nitrate
-  canonic/index.html    Canonic product page      → /canonic
+  nitrate/index.html    Nitrate page      → /nitrate
+  canonic/index.html    Canonic page      → /canonic
   404.html              served for unmatched paths
   _headers              response headers
   assets/site.css       the whole stylesheet
   assets/*.png|jpg      product imagery
   assets/*.svg          pixel glyphs + favicon
-wrangler.jsonc          Cloudflare deploy config (assets-only Worker)
 design/study.html       the three-direction design study this was built from
 docs/BRIEF.md           brief, project set, asset and route notes
+wrangler.jsonc          inert — see Deploy
 ```
 
-Everything outside `public/` — this README, the design record, the brief, the
-deploy config — is deliberately not published. Verified: those paths 404 in the
-deployed output.
+Everything outside `public/` — this README, the design record, the brief — is
+deliberately not published. Verified: those paths 404 in the deployed output.
 
 ## Deploy
 
-Cloudflare Workers with static assets, built from Git. Any push to `main` builds
-and deploys; other branches get preview URLs.
+**Cloudflare Pages**, project `johnazz-dev`, built from Git.
 
-`wrangler.jsonc` declares an **assets-only Worker** (no `main`), so every request
-is served straight from `public/` without invoking a Worker script — that is what
-keeps requests free and unmetered.
+- **Production branch: `main`.** A push to `main` builds and deploys to
+  `https://johnazz.dev` in roughly 20–40 seconds.
+- **Every other branch gets a preview URL.** Pushing `dev` serves
+  `https://dev.johnazz-dev.pages.dev`.
+- **Build output directory: `public`.** Build command is empty — there is
+  nothing to compile. Nothing outside `public/` is published.
+- The custom domain `johnazz.dev` is attached to the project, proxied through
+  Cloudflare, which issues the certificate. `http://` 301s to `https://`.
+- `johnazz-dev.pages.dev` always exists and cannot be deleted, so each page
+  carries a `<link rel="canonical">` pointing at `johnazz.dev`.
 
-One-time setup in the Cloudflare dashboard:
+Cost: **$0**. Static asset requests are free and unlimited on Pages, and the
+static site has no build step to consume build minutes.
 
-1. **Workers & Pages → Create application → GitHub**, pick `johnjazzi/johnazz.dev`.
-2. Name the Worker **`johnazz-dev`** — it must match `name` in `wrangler.jsonc`
-   or the Git build fails.
-3. Build command: **leave empty**. Deploy command: `npx wrangler deploy`.
-4. **Save and Deploy**, then confirm the `workers.dev` URL loads.
-5. **Settings → Domains & Routes → Add custom domain** → `johnazz.dev`. The zone
-   is already on Cloudflare, so the DNS record and certificate are created for
-   you. Add `www.johnazz.dev` too if you want it.
+`wrangler.jsonc` is a leftover from the Workers static-assets path that was
+tried before Pages. Pages does not read it, so it is inert and slightly
+misleading; it is kept only until we decide whether to move to a Worker later.
 
-Cost: **$0**. Static asset requests are free and unlimited, and Workers Builds on
-the free plan includes 3,000 build minutes/month against a build that takes
-seconds.
+## Workflow
+
+`main` is protected. Changes land through a pull request from `dev`:
+
+1. Commit to `dev`, push. Cloudflare builds a preview at
+   `https://dev.johnazz-dev.pages.dev` — check the change there.
+2. Open a PR `dev` → `main`. Wait for the owner's approval.
+3. **The owner approves and merges.** Agents must never approve, merge, or
+   push to `main` directly; approval is a manual step by the owner.
+4. The merge triggers the production build.
+
+Enforced on `main` (GitHub branch protection, verified):
+
+| rule | value |
+|---|---|
+| changes must come through a PR | yes |
+| approving reviews required | 1 |
+| dismiss stale reviews on new commits | yes |
+| applies to admins too | **yes** — no direct pushes, by anyone |
+| force pushes | blocked |
+| branch deletion | blocked |
+
+Because admins are included, a direct push to `main` is rejected outright
+(`protected branch hook declined`). To land an urgent change anyway, temporarily
+disable protection, push, and re-enable it — do not leave it off.
 
 ## Design
 
@@ -66,12 +89,23 @@ at a multiple of 16px with `image-rendering: pixelated`.
 `design/study.html` also contains the two rejected directions (Index, Studio)
 and is kept only as a record — it is not linked from the site.
 
+## Contact
+
+`hello@johnazz.dev`, routed through Cloudflare Email Routing to Gmail. Verified
+deliverable: the address accepts at the Cloudflare MX while an unconfigured
+address is rejected, so it is a specific rule and **not** a catch-all.
+
+The site's `mailto:` never appears literally in the served HTML — Cloudflare's
+Email Address Obfuscation rewrites it to `/cdn-cgi/l/email-protection#<hex>`.
+To check what address a deployed page is publishing, decode the hash (first byte
+is the XOR key, the rest is the address).
+
 ## Status
 
-Draft content, not yet published. Outstanding before this goes live:
+Published. Outstanding content work:
 
 - Personal photographs for the About spread.
-- A clean Canonic capture (the current one shows a local working file path).
+- A clean Canonic capture — the current screenshot shows a local working file path.
 - Owner confirmation of the abbreviated résumé dates and product copy.
 - The Nitrate support/privacy/terms pages stay at `johnjazzi.github.io/Nitrate/`
   by choice, so `/nitrate` here is a marketing page only and the App Store
