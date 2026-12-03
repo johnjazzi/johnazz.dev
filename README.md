@@ -54,18 +54,25 @@ misleading; it is kept only until we decide whether to move to a Worker later.
 
 1. Commit to `dev`, push. Cloudflare builds a preview at
    `https://dev.johnazz-dev.pages.dev` — check the change there.
-2. Open a PR `dev` → `main`. Wait for the owner's approval.
-3. **The owner approves and merges.** Agents must never approve, merge, or
-   push to `main` directly; approval is a manual step by the owner.
+2. Open a PR `dev` → `main`.
+3. **The owner merges.** Agents must never merge, approve, or push to `main`
+   directly.
 4. The merge triggers the production build.
+
+No approving review is required, deliberately. The repo is a solo project and
+GitHub forbids approving your own PR, so a required review blocks the branch
+forever — it made PRs unmergeable by the only person who can merge them. And
+because the agent pushes with the owner's own token, GitHub cannot tell the two
+apart: "the agent does not merge" is a rule the agent follows, not something
+branch protection can enforce. For a hard technical gate, give the agent its own
+GitHub identity and require a review from the owner.
 
 Enforced on `main` (GitHub branch protection, verified):
 
 | rule | value |
 |---|---|
 | changes must come through a PR | yes |
-| approving reviews required | 1 |
-| dismiss stale reviews on new commits | yes |
+| approving reviews required | none — see above |
 | applies to admins too | **yes** — no direct pushes, by anyone |
 | force pushes | blocked |
 | branch deletion | blocked |
